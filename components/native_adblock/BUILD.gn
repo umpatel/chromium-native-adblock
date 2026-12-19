@@ -1,0 +1,151 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//build/buildflag_header.gni")
+import("//build/rust/rust_static_library.gni")
+import("//components/native_adblock/buildflags.gni")
+import("//mojo/public/tools/bindings/mojom.gni")
+import("//testing/test.gni")
+
+buildflag_header("buildflags") {
+  header = "buildflags.h"
+  flags = [ "ENABLE_NATIVE_ADBLOCK=$enable_native_adblock" ]
+}
+
+if (enable_native_adblock) {
+  source_set("common") {
+    sources = [
+      "features.cc",
+      "features.h",
+      "request_utils.cc",
+      "request_utils.h",
+    ]
+    public_deps = [
+      "//base",
+      "//services/network/public/cpp",
+      "//url",
+    ]
+  }
+
+  mojom("mojom") {
+    sources = [ "native_adblock.mojom" ]
+    public_deps = [
+      "//mojo/public/mojom/base",
+      "//sandbox/policy/mojom",
+      "//url/mojom:url_mojom_gurl",
+    ]
+  }
+
+  source_set("domain_resolver") {
+    sources = [
+      "domain_resolver.cc",
+      "domain_resolver.h",
+    ]
+    deps = [ "//net" ]
+  }
+
+  rust_static_library("engine") {
+    crate_root = "engine.rs"
+    sources = [ "engine.rs" ]
+    cxx_bindings = [ "engine.rs" ]
+    allow_unsafe = true
+    deps = [ "//third_party/rust/adblock/v0_13:lib" ]
+    cxx_public_deps = [ ":domain_resolver" ]
+  }
+
+  source_set("utility") {
+    sources = [
+      "engine_service.cc",
+      "engine_service.h",
+    ]
+    public_deps = [
+      ":engine",
+      ":mojom",
+    ]
+    deps = [
+      ":common",
+      "//base",
+      "//mojo/public/cpp/base",
+      "//mojo/public/cpp/bindings",
+    ]
+  }
+
+  source_set("browser") {
+    sources = [
+      "adblock_service.cc",
+      "adblock_service.h",
+      "proxying_url_loader_factory.cc",
+      "proxying_url_loader_factory.h",
+    ]
+    public_deps = [
+      ":common",
+      ":mojom",
+      "//components/prefs",
+      "//content/public/browser",
+      "//mojo/public/cpp/bindings",
+    ]
+    deps = [
+      "//base",
+      "//mojo/public/cpp/base",
+      "//net",
+      "//services/network/public/cpp",
+      "//services/network/public/mojom",
+      "//third_party/blink/public/mojom:mojom_platform_headers",
+    ]
+  }
+
+  source_set("renderer") {
+    sources = [
+      "render_frame_agent.cc",
+      "render_frame_agent.h",
+    ]
+    public_deps = [
+      ":common",
+      ":mojom",
+      "//content/public/renderer",
+      "//mojo/public/cpp/bindings",
+      "//third_party/blink/public:blink_headers",
+    ]
+    deps = [
+      ":engine",
+      "//base",
+      "//net",
+    ]
+  }
+
+  test("native_adblock_unittests") {
+    sources = [
+      "//base/test/run_all_unittests.cc",
+      "engine_unittest.cc",
+      "request_utils_unittest.cc",
+    ]
+    deps = [
+      ":common",
+      ":engine",
+      ":utility",
+      "//base",
+      "//base/test:test_support",
+      "//testing/gtest",
+    ]
+  }
+
+  source_set("browser_tests") {
+    testonly = true
+    defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
+    sources = [ "native_adblock_browsertest.cc" ]
+    deps = [
+      ":browser",
+      "//base",
+      "//base/test:test_support",
+      "//chrome/browser/profiles:profile",
+      "//chrome/browser/tab_list",
+      "//chrome/browser/ui/browser_window",
+      "//chrome/test:test_support",
+      "//components/prefs",
+      "//components/tabs:public",
+      "//content/test:test_support",
+      "//net:test_support",
+    ]
+  }
+}

@@ -4,6 +4,13 @@
 
 #include "chrome/renderer/chrome_content_renderer_client.h"
 
+#include "components/native_adblock/buildflags.h"
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+#include "components/native_adblock/features.h"
+#include "components/native_adblock/render_frame_agent.h"
+#endif
+
 #include <functional>
 #include <memory>
 #include <optional>
@@ -680,6 +687,11 @@ void ChromeContentRendererClient::ExposeInterfacesToBrowser(
 
 void ChromeContentRendererClient::RenderFrameCreated(
     content::RenderFrame* render_frame) {
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+  if (base::FeatureList::IsEnabled(native_adblock::kNativeAdblock)) {
+    new native_adblock::RenderFrameAgent(render_frame);
+  }
+#endif
   ChromeRenderFrameObserver* render_frame_observer =
       new ChromeRenderFrameObserver(render_frame, web_cache_impl_.get());
   service_manager::BinderRegistry* registry = render_frame_observer->registry();

@@ -70,9 +70,10 @@ BaseFetchContext::CanRequestBasedOnSubresourceFilterOnly(
     base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
     const {
   auto* subresource_filter = GetSubresourceFilter();
+  WrappedResourceRequest wrapped_request(resource_request);
   if (subresource_filter && !subresource_filter->AllowLoad(
                                 url, resource_request.GetRequestDestination(),
-                                reporting_disposition)) {
+                                reporting_disposition, &wrapped_request)) {
     if (reporting_disposition == ReportingDisposition::kReport) {
       DispatchDidBlockRequest(resource_request, options,
                               ResourceRequestBlockedReason::kSubresourceFilter,
@@ -402,8 +403,10 @@ BaseFetchContext::CanRequestInternal(
   // Let the client have the final say into whether or not the load should
   // proceed.
   if (GetSubresourceFilter()) {
+    WrappedResourceRequest wrapped_request(resource_request);
     if (!GetSubresourceFilter()->AllowLoad(url, request_destination,
-                                           reporting_disposition)) {
+                                           reporting_disposition,
+                                           &wrapped_request)) {
       return ResourceRequestBlockedReason::kSubresourceFilter;
     }
   }

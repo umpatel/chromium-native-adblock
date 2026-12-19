@@ -38,22 +38,36 @@ SubresourceFilter::SubresourceFilter(
     ExecutionContext* execution_context,
     std::unique_ptr<WebDocumentSubresourceFilter> subresource_filter)
     : execution_context_(execution_context),
-      subresource_filter_(std::move(subresource_filter)) {
-  DCHECK(subresource_filter_);
-}
+      subresource_filter_(std::move(subresource_filter)) {}
 
 SubresourceFilter::~SubresourceFilter() = default;
+
+void SubresourceFilter::SetPrimaryFilter(
+    std::unique_ptr<WebDocumentSubresourceFilter> filter) {
+  subresource_filter_ = std::move(filter);
+  ++primary_generation_;
+  last_resource_check_result_ = {};
+}
+
+void SubresourceFilter::AddFilter(
+    std::unique_ptr<WebDocumentSubresourceFilter> filter) {
+  CHECK(filter);
+  additional_filters_.push_back(std::move(filter));
+}
 
 bool SubresourceFilter::AllowLoad(
     const KURL& resource_url,
     network::mojom::RequestDestination request_destination,
-    ReportingDisposition reporting_disposition) {
+    ReportingDisposition reporting_disposition,
+    const WebURLRequest* request) {
   // TODO(csharrison): Implement a caching layer here which is a HashMap of
   // Pair<url string, context> -> LoadPolicy.
   subresource_filter::ScopedRule rule;
   WebDocumentSubresourceFilter::LoadPolicy load_policy =
-      subresource_filter_->GetLoadPolicy(resource_url, request_destination,
-                                         /*out_rule=*/&rule);
+      subresource_filter_ ? subresource_filter_->GetLoadPolicy(
+                                resource_url, request_destination,
+                                /*out_rule=*/&rule)
+                          : WebDocumentSubresourceFilter::kAllow;
 
   if (reporting_disposition == ReportingDisposition::kReport) {
     ReportLoad(resource_url, load_policy);
@@ -63,12 +77,29 @@ bool SubresourceFilter::AllowLoad(
       std::make_pair(resource_url, request_destination),
       ResourceCheckResult{.load_policy = load_policy, .rule = std::move(rule)});
 
-  return load_policy != WebDocumentSubresourceFilter::kDisallow;
+  bool allowed = load_policy != WebDocumentSubresourceFilter::kDisallow;
+  for (auto& filter : additional_filters_) {
+    const auto additional_policy =
+        request
+            ? filter->GetLoadPolicyForRequest(resource_url, request_destination,
+                                              *request, nullptr)
+            : filter->GetLoadPolicy(resource_url, request_destination, nullptr);
+    if (additional_policy == WebDocumentSubresourceFilter::kDisallow) {
+      allowed = false;
+      if (reporting_disposition == ReportingDisposition::kReport) {
+        filter->ReportDisallowedLoad();
+      }
+    }
+  }
+  return allowed;
 }
 
 void SubresourceFilter::ReportLoadAsync(
     const KURL& resource_url,
     WebDocumentSubresourceFilter::LoadPolicy load_policy) {
+  if (!subresource_filter_) {
+    return;
+  }
   // Post a task to notify this load to avoid unduly blocking the worker
   // thread. Note that this unconditionally calls reportLoad unlike allowLoad,
   // because there aren't developer-invisible connections (like speculative
@@ -77,30 +108,63 @@ void SubresourceFilter::ReportLoadAsync(
       execution_context_->GetTaskRunner(TaskType::kNetworking);
   DCHECK(task_runner->RunsTasksInCurrentSequence());
   task_runner->PostTask(
-      FROM_HERE, BindOnce(&SubresourceFilter::ReportLoad, WrapPersistent(this),
-                          resource_url, load_policy));
+      FROM_HERE,
+      BindOnce(&SubresourceFilter::ReportLoadIfCurrent, WrapPersistent(this),
+               resource_url, load_policy, primary_generation_));
+}
+
+void SubresourceFilter::ReportLoadIfCurrent(
+    const KURL& resource_url,
+    WebDocumentSubresourceFilter::LoadPolicy load_policy,
+    uint64_t primary_generation) {
+  if (primary_generation == primary_generation_) {
+    ReportLoad(resource_url, load_policy);
+  }
 }
 
 bool SubresourceFilter::AllowWebSocketConnection(const KURL& url) {
   WebDocumentSubresourceFilter::LoadPolicy load_policy =
-      subresource_filter_->GetLoadPolicyForWebSocketConnect(url);
+      subresource_filter_
+          ? subresource_filter_->GetLoadPolicyForWebSocketConnect(url)
+          : WebDocumentSubresourceFilter::kAllow;
 
   ReportLoadAsync(url, load_policy);
-  return load_policy != WebDocumentSubresourceFilter::kDisallow;
+  bool allowed = load_policy != WebDocumentSubresourceFilter::kDisallow;
+  for (auto& filter : additional_filters_) {
+    if (filter->GetLoadPolicyForWebSocketConnect(url) ==
+        WebDocumentSubresourceFilter::kDisallow) {
+      allowed = false;
+      filter->ReportDisallowedLoad();
+    }
+  }
+  return allowed;
 }
 
 bool SubresourceFilter::AllowWebTransportConnection(const KURL& url) {
   WebDocumentSubresourceFilter::LoadPolicy load_policy =
-      subresource_filter_->GetLoadPolicyForWebTransportConnect(url);
+      subresource_filter_
+          ? subresource_filter_->GetLoadPolicyForWebTransportConnect(url)
+          : WebDocumentSubresourceFilter::kAllow;
 
   ReportLoadAsync(url, load_policy);
-  return load_policy != WebDocumentSubresourceFilter::kDisallow;
+  bool allowed = load_policy != WebDocumentSubresourceFilter::kDisallow;
+  for (auto& filter : additional_filters_) {
+    if (filter->GetLoadPolicyForWebTransportConnect(url) ==
+        WebDocumentSubresourceFilter::kDisallow) {
+      allowed = false;
+      filter->ReportDisallowedLoad();
+    }
+  }
+  return allowed;
 }
 
 bool SubresourceFilter::IsAdResource(
     const KURL& resource_url,
     network::mojom::RequestDestination request_destination,
     subresource_filter::ScopedRule* out_rule) {
+  if (!subresource_filter_) {
+    return false;
+  }
   WebDocumentSubresourceFilter::LoadPolicy load_policy;
   if (last_resource_check_result_.first ==
       std::make_pair(resource_url, request_destination)) {
@@ -119,6 +183,9 @@ bool SubresourceFilter::IsAdResource(
 void SubresourceFilter::ReportLoad(
     const KURL& resource_url,
     WebDocumentSubresourceFilter::LoadPolicy load_policy) {
+  if (!subresource_filter_) {
+    return;
+  }
   switch (load_policy) {
     case WebDocumentSubresourceFilter::kAllow:
       break;

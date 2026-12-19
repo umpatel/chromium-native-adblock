@@ -17,6 +17,7 @@
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/reporting_disposition.h"
+#include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
 
@@ -32,10 +33,14 @@ class CORE_EXPORT SubresourceFilter final
   SubresourceFilter(ExecutionContext*,
                     std::unique_ptr<WebDocumentSubresourceFilter>);
   ~SubresourceFilter();
+  void SetPrimaryFilter(std::unique_ptr<WebDocumentSubresourceFilter>);
+  void AddFilter(std::unique_ptr<WebDocumentSubresourceFilter>);
+  bool HasAdditionalFilters() const { return !additional_filters_.empty(); }
 
   bool AllowLoad(const KURL& resource_url,
                  network::mojom::RequestDestination,
-                 ReportingDisposition);
+                 ReportingDisposition,
+                 const WebURLRequest* request = nullptr);
   bool AllowWebSocketConnection(const KURL&);
   bool AllowWebTransportConnection(const KURL&);
 
@@ -51,9 +56,14 @@ class CORE_EXPORT SubresourceFilter final
                   WebDocumentSubresourceFilter::LoadPolicy);
   void ReportLoadAsync(const KURL& resource_url,
                        WebDocumentSubresourceFilter::LoadPolicy);
+  void ReportLoadIfCurrent(const KURL& resource_url,
+                           WebDocumentSubresourceFilter::LoadPolicy,
+                           uint64_t primary_generation);
 
   Member<ExecutionContext> execution_context_;
   std::unique_ptr<WebDocumentSubresourceFilter> subresource_filter_;
+  Vector<std::unique_ptr<WebDocumentSubresourceFilter>> additional_filters_;
+  uint64_t primary_generation_ = 0;
 
   struct ResourceCheckResult {
     WebDocumentSubresourceFilter::LoadPolicy load_policy;

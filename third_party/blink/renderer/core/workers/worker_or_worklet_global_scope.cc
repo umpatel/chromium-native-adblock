@@ -399,6 +399,14 @@ void WorkerOrWorkletGlobalScope::InitializeWebFetchContextIfNeeded() {
     subresource_filter_ =
         MakeGarbageCollected<SubresourceFilter>(this, std::move(web_filter));
   }
+  for (auto& filter :
+       web_worker_fetch_context_->TakeAdditionalSubresourceFilters()) {
+    if (!subresource_filter_) {
+      subresource_filter_ =
+          MakeGarbageCollected<SubresourceFilter>(this, nullptr);
+    }
+    subresource_filter_->AddFilter(std::move(filter));
+  }
 }
 
 ResourceFetcher* WorkerOrWorkletGlobalScope::Fetcher() {

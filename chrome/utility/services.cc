@@ -4,6 +4,12 @@
 
 #include "chrome/utility/services.h"
 
+#include "components/native_adblock/buildflags.h"
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+#include "components/native_adblock/engine_service.h"
+#endif
+
 #include <memory>
 #include <utility>
 
@@ -515,6 +521,12 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 }
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+  services.Add(+[](mojo::PendingReceiver<native_adblock::mojom::EngineService>
+                       receiver) {
+    return std::make_unique<native_adblock::EngineService>(std::move(receiver));
+  });
+#endif
   services.Add(RunFilePatcher);
   services.Add(RunUnzipper);
   services.Add(RunCSVPasswordParser);

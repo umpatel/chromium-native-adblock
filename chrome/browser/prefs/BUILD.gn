@@ -5,6 +5,7 @@
 import("//build/config/ozone.gni")
 import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
+import("//components/native_adblock/buildflags.gni")
 import("//components/on_device_translation/buildflags/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//extensions/buildflags/buildflags.gni")
@@ -46,6 +47,10 @@ source_set("prefs") {
 }
 
 source_set("impl") {
+  deps = [ "//components/native_adblock:buildflags" ]
+  if (enable_native_adblock) {
+    deps += [ "//components/native_adblock:browser" ]
+  }
   sources = [
     "browser_prefs.cc",
     "chrome_command_line_pref_store.cc",
@@ -56,7 +61,7 @@ source_set("impl") {
     "profile_pref_store_manager.cc",
   ]
 
-  deps = [
+  deps += [
     ":prefs",
     ":util",
     "//chrome/browser:browser_process",

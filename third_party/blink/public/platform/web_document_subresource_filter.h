@@ -16,6 +16,7 @@
 namespace blink {
 
 class WebURL;
+class WebURLRequest;
 
 class WebDocumentSubresourceFilter {
  public:
@@ -34,6 +35,13 @@ class WebDocumentSubresourceFilter {
       const WebURL& resource_url,
       network::mojom::RequestDestination,
       subresource_filter::ScopedRule* out_rule) = 0;
+  virtual LoadPolicy GetLoadPolicyForRequest(
+      const WebURL& resource_url,
+      network::mojom::RequestDestination destination,
+      const WebURLRequest& request,
+      subresource_filter::ScopedRule* out_rule) {
+    return GetLoadPolicy(resource_url, destination, out_rule);
+  }
   virtual LoadPolicy GetLoadPolicyForWebSocketConnect(const WebURL&) = 0;
   virtual LoadPolicy GetLoadPolicyForWebTransportConnect(const WebURL&) = 0;
 

@@ -120,6 +120,10 @@ removed_librs_template = "removed_lib.rs.hbs"
 remove_crates = []
 root = "chromium"
 
+[crate.adblock]
+group = 'sandbox'
+extra_kv = { allow_unsafe = true }
+
 [crate.addr2line]
 extra_kv = { allow_unsafe = true }
 
@@ -160,6 +164,9 @@ group = 'test'
 allow_unsafe = true
 
 [crate.array-init]
+extra_kv = { allow_unsafe = true }
+
+[crate.arrayvec]
 extra_kv = { allow_unsafe = true }
 
 [crate.autocfg.extra_kv]
@@ -277,6 +284,12 @@ allow_unsafe = false
 [crate.crc32fast.extra_kv]
 allow_unsafe = true
 
+[crate.cssparser]
+extra_kv = { allow_unsafe = true }
+
+[crate.cssparser-macros]
+extra_kv = { allow_unsafe = false }
+
 [crate.ctor]
 extra_input_roots = ["../docs"]
 extra_kv = { allow_unsafe = false }
@@ -299,6 +312,14 @@ allow_unsafe = false
 
 [crate.cxxbridge-macro.extra_kv]
 allow_unsafe = false
+
+[crate.derive_more]
+extra_input_roots = ['../README.md', '../doc']
+extra_kv = { allow_unsafe = false }
+
+[crate.derive_more-impl]
+extra_input_roots = ['../README.md', '../doc']
+extra_kv = { allow_unsafe = false }
 
 [crate.derivre.extra_kv]
 allow_unsafe = false
@@ -327,6 +348,12 @@ multiversion_cleanup_bug = "https://crbug.com/482994758"
 
 [crate.displaydoc.extra_kv]
 allow_unsafe = false
+
+[crate.dtoa]
+extra_kv = { allow_unsafe = true }
+
+[crate.dtoa-short]
+extra_kv = { allow_unsafe = true }
 
 [crate.either.extra_kv]
 allow_unsafe = true
@@ -373,6 +400,12 @@ allow_unsafe = false
 
 [crate.fixed_decimal.extra_kv]
 allow_unsafe = true
+
+[crate.flatbuffers]
+license_files = ["../../../../flatbuffers/src/LICENSE"]
+# Use the stable implementation instead of auto-enabling nightly TrustedLen.
+remove_build_rs = true
+extra_kv = { allow_unsafe = true }
 
 [crate.flate2]
 ban_features = [
@@ -552,6 +585,12 @@ allow_unsafe = true
 
 [crate.icu_provider_adapters]
 group = 'safe'
+extra_kv = { allow_unsafe = false }
+
+[crate.idna]
+extra_kv = { allow_unsafe = true }
+
+[crate.idna_adapter]
 extra_kv = { allow_unsafe = false }
 
 [crate.image]
@@ -736,6 +775,9 @@ extra_kv = { allow_unsafe = true }
 [crate.murmur3]
 extra_kv = { allow_unsafe = false }
 
+[crate.new_debug_unreachable]
+extra_kv = { allow_unsafe = false }
+
 [crate.nix]
 group = 'test'
 extra_kv = { allow_unsafe = true }
@@ -795,6 +837,24 @@ extra_kv = { allow_unsafe = true }
 [crate.parking_lot_core]
 extra_kv = { allow_unsafe = true }
 
+[crate.percent-encoding]
+extra_kv = { allow_unsafe = true }
+
+[crate.phf]
+extra_kv = { allow_unsafe = false }
+
+[crate.phf_codegen]
+extra_kv = { allow_unsafe = false }
+
+[crate.phf_generator]
+extra_kv = { allow_unsafe = false }
+
+[crate.phf_macros]
+extra_kv = { allow_unsafe = false }
+
+[crate.phf_shared]
+extra_kv = { allow_unsafe = false }
+
 [crate.png.extra_kv]
 allow_unsafe = false
 # Web tests (aka WPT tests, also formerly known as Layout Tests) require fast
@@ -819,6 +879,9 @@ extra_kv = { allow_unsafe = true }
 
 [crate.potential_utf.extra_kv]
 allow_unsafe = true
+
+[crate.precomputed-hash]
+extra_kv = { allow_unsafe = false }
 
 [crate.primal-check]
 extra_kv = { allow_unsafe = false }
@@ -845,7 +908,13 @@ cpp_api_from_rust = true
 [crate.quote.extra_kv]
 allow_unsafe = false
 
-[crate.rand_core]
+[crate.rand]
+extra_kv = { allow_unsafe = true }
+
+[crate."rand_core@v0_6"]
+extra_kv = { allow_unsafe = true }
+
+[crate."rand_core@v0_10"]
 extra_kv = { allow_unsafe = false }
 
 [crate.read-fonts]
@@ -860,7 +929,7 @@ extra_kv = { allow_unsafe = true }
 extra_kv = { allow_unsafe = false }
 
 [crate.regex]
-group = 'test'
+group = 'sandbox'
 extra_kv = { allow_unsafe = true }
 
 [crate.regex-automata.extra_kv]
@@ -882,6 +951,12 @@ allow_unsafe = false
 extra_kv = { allow_unsafe = true }
 shipped = false
 
+[crate.rustc-hash]
+extra_kv = { allow_unsafe = false }
+
+[crate.rustc_version]
+extra_kv = { allow_unsafe = false }
+
 [crate.rustfft]
 extra_kv = { allow_unsafe = true }
 
@@ -898,6 +973,18 @@ group = 'test'
 extra_kv = { allow_unsafe = true }
 
 [crate.scopeguard]
+extra_kv = { allow_unsafe = true }
+
+[crate.seahash]
+license_files = ["../../licenses/seahash/LICENSE"]
+extra_kv = { allow_unsafe = true }
+
+[crate.selectors]
+license_files = ["../adblock-v0_13/LICENSE"]
+build_script_outputs = ["ascii_case_insensitive_html_attributes.rs"]
+extra_kv = { allow_unsafe = true }
+
+[crate.semver]
 extra_kv = { allow_unsafe = true }
 
 [crate.serde]
@@ -927,6 +1014,9 @@ extra_kv = { allow_unsafe = false }
 [crate.serial_test_derive]
 extra_kv = { allow_unsafe = false }
 
+[crate.servo_arc]
+extra_kv = { allow_unsafe = true }
+
 [crate.sfv]
 extra_kv = { allow_unsafe = false }
 
@@ -946,7 +1036,7 @@ allow_unsafe = true
 allow_unstable_features = ["stdarch_arm_neon_intrinsics"]
 
 [crate.siphasher]
-group = 'test'
+group = 'sandbox'
 extra_input_roots = ["../README.md"]
 extra_kv = { allow_unsafe = true }
 
@@ -1051,7 +1141,10 @@ allow_unsafe = false
 [crate.termcolor.extra_kv]
 allow_unsafe = false
 
-[crate.thiserror]
+[crate."thiserror@v1"]
+extra_kv = { allow_unsafe = false }
+
+[crate."thiserror@v2"]
 build_script_outputs = [ "private.rs" ]
 extra_kv = { allow_unsafe = false }
 

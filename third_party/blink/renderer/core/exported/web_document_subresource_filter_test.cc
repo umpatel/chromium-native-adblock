@@ -17,8 +17,11 @@
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/renderer/core/dom/element.h"
 #include "third_party/blink/renderer/core/frame/frame_test_helpers.h"
+#include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
+#include "third_party/blink/renderer/core/loader/document_loader.h"
+#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/platform/testing/task_environment.h"
 #include "third_party/blink/renderer/platform/testing/unit_test_helpers.h"
 #include "third_party/blink/renderer/platform/testing/url_loader_mock_factory.h"
@@ -50,7 +53,7 @@ class TestDocumentSubresourceFilter : public WebDocumentSubresourceFilter {
   }
 
   LoadPolicy GetLoadPolicyForWebSocketConnect(const WebURL& url) override {
-    return kAllow;
+    return socket_policy_;
   }
 
   LoadPolicy GetLoadPolicyForWebTransportConnect(const WebURL&) override {
@@ -71,7 +74,9 @@ class TestDocumentSubresourceFilter : public WebDocumentSubresourceFilter {
   bool IsDryRun() override { return false; }
   uint64_t GetRulesetId() const override { return 0; }
 
-  void ReportDisallowedLoad() override {}
+  void ReportDisallowedLoad() override { ++reported_loads_; }
+  int reported_loads() const { return reported_loads_; }
+  void SetSocketPolicy(LoadPolicy policy) { socket_policy_ = policy; }
 
   bool ShouldLogToConsole() override { return false; }
 
@@ -88,6 +93,8 @@ class TestDocumentSubresourceFilter : public WebDocumentSubresourceFilter {
   Vector<String> queried_subresource_paths_;
   Vector<String> blocklisted_suffixes_;
   LoadPolicy load_policy_;
+  int reported_loads_ = 0;
+  LoadPolicy socket_policy_ = kAllow;
 };
 
 class SubresourceFilteringWebFrameClient
@@ -149,6 +156,70 @@ class WebDocumentSubresourceFilterTest : public testing::Test {
     return client_.SubresourceFilter()->QueriedSubresourcePaths();
   }
 
+  void ExpectIndependentFilterBlocks(bool install_before_primary,
+                                     bool native_blocks = true) {
+    LoadDocument(TestDocumentSubresourceFilter::kAllow);
+    auto* loader = MainFrame()->GetDocumentLoader();
+    auto additional = std::make_unique<TestDocumentSubresourceFilter>(
+        native_blocks ? TestDocumentSubresourceFilter::kDisallow
+                      : TestDocumentSubresourceFilter::kAllow);
+    additional->AddToBlocklist("1x1.png");
+    auto* additional_ptr = additional.get();
+    auto primary = std::make_unique<TestDocumentSubresourceFilter>(
+        native_blocks ? TestDocumentSubresourceFilter::kAllow
+                      : TestDocumentSubresourceFilter::kDisallow);
+    primary->AddToBlocklist("1x1.png");
+    auto* primary_ptr = primary.get();
+    if (install_before_primary) {
+      loader->AddSubresourceFilter(std::move(additional));
+      loader->SetSubresourceFilter(primary.release());
+    } else {
+      loader->SetSubresourceFilter(primary.release());
+      loader->AddSubresourceFilter(std::move(additional));
+    }
+    auto* filter = MainFrame()
+                       ->GetFrame()
+                       ->Loader()
+                       .GetDocumentLoader()
+                       ->GetSubresourceFilter();
+    EXPECT_FALSE(filter->AllowLoad(KURL(KURL(BaseURL()), "white-1x1.png"),
+                                   network::mojom::RequestDestination::kImage,
+                                   ReportingDisposition::kReport));
+    EXPECT_EQ(primary_ptr->reported_loads(), native_blocks ? 0 : 1);
+    EXPECT_EQ(additional_ptr->reported_loads(), native_blocks ? 1 : 0);
+    EXPECT_TRUE(filter->AllowLoad(KURL(KURL(BaseURL()), "allowed.png"),
+                                  network::mojom::RequestDestination::kImage,
+                                  ReportingDisposition::kReport));
+    EXPECT_EQ(!native_blocks,
+              filter->IsAdResource(KURL(KURL(BaseURL()), "white-1x1.png"),
+                                   network::mojom::RequestDestination::kImage,
+                                   nullptr));
+  }
+
+  void ExpectQueuedReportDoesNotTargetReplacement() {
+    LoadDocument(TestDocumentSubresourceFilter::kAllow);
+    auto* loader = MainFrame()->GetDocumentLoader();
+    auto original = std::make_unique<TestDocumentSubresourceFilter>(
+        TestDocumentSubresourceFilter::kAllow);
+    original->SetSocketPolicy(TestDocumentSubresourceFilter::kDisallow);
+    loader->SetSubresourceFilter(original.release());
+    loader->AddSubresourceFilter(
+        std::make_unique<TestDocumentSubresourceFilter>(
+            TestDocumentSubresourceFilter::kAllow));
+    auto* filter = MainFrame()
+                       ->GetFrame()
+                       ->Loader()
+                       .GetDocumentLoader()
+                       ->GetSubresourceFilter();
+    EXPECT_FALSE(filter->AllowWebSocketConnection(KURL("ws://internal.test/")));
+    auto replacement = std::make_unique<TestDocumentSubresourceFilter>(
+        TestDocumentSubresourceFilter::kAllow);
+    auto* replacement_ptr = replacement.get();
+    loader->SetSubresourceFilter(replacement.release());
+    task_environment_.RunUntilIdle();
+    EXPECT_EQ(replacement_ptr->reported_loads(), 0);
+  }
+
  private:
   void RegisterMockedHttpURLLoad(const String& file_name) {
     // TODO(crbug.com/751425): We should use the mock functionality
@@ -179,6 +250,24 @@ TEST_F(WebDocumentSubresourceFilterTest, AllowedSubresource) {
 TEST_F(WebDocumentSubresourceFilterTest, DisallowedSubresource) {
   LoadDocument(TestDocumentSubresourceFilter::kDisallow);
   ExpectSubresourceWasLoaded(false);
+}
+
+TEST_F(WebDocumentSubresourceFilterTest, IndependentFilterPreservesPrimary) {
+  ExpectIndependentFilterBlocks(false);
+}
+
+TEST_F(WebDocumentSubresourceFilterTest,
+       ReplacingPrimaryPreservesIndependentFilter) {
+  ExpectIndependentFilterBlocks(true);
+}
+
+TEST_F(WebDocumentSubresourceFilterTest, IndependentFilterDoesNotRelaxPrimary) {
+  ExpectIndependentFilterBlocks(false, false);
+}
+
+TEST_F(WebDocumentSubresourceFilterTest,
+       ReplacingPrimaryDoesNotMisattributeQueuedReports) {
+  ExpectQueuedReportDoesNotTargetReplacement();
 }
 
 TEST_F(WebDocumentSubresourceFilterTest, FilteringDecisionIsMadeLoadByLoad) {

@@ -4,6 +4,12 @@
 
 #include "chrome/browser/chrome_content_browser_client.h"
 
+#include "components/native_adblock/buildflags.h"
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+#include "components/native_adblock/proxying_url_loader_factory.h"
+#endif
+
 #include <algorithm>
 #include <iterator>
 #include <map>
@@ -7258,6 +7264,12 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
     glic::MaybeProxyURLLoaderFactory(frame, type, request_initiator,
                                      factory_builder);
   }
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+  native_adblock::MaybeProxyRequest(
+      browser_context, Profile::FromBrowserContext(browser_context)->GetPrefs(),
+      frame, type, request_initiator, isolation_info, factory_builder);
+#endif
 
 #if BUILDFLAG(ENTERPRISE_CLOUD_CONTENT_ANALYSIS)
   // Install the proxying factory scanning network requests for the

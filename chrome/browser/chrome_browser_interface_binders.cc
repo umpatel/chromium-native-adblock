@@ -4,6 +4,12 @@
 
 #include "chrome/browser/chrome_browser_interface_binders.h"
 
+#include "components/native_adblock/buildflags.h"
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+#include "components/native_adblock/adblock_service.h"
+#endif
+
 #include <utility>
 
 #include "base/feature_list.h"
@@ -534,6 +540,17 @@ void BindCredentialManager(
 void PopulateChromeFrameBinders(
     mojo::BinderMapWithContext<content::RenderFrameHost*>* map,
     content::RenderFrameHost* render_frame_host) {
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+  map->Add<native_adblock::mojom::RulesetProvider>(base::BindRepeating(
+      [](content::RenderFrameHost* frame,
+         mojo::PendingReceiver<native_adblock::mojom::RulesetProvider>
+             receiver) {
+        native_adblock::BindRulesetProvider(
+            frame,
+            Profile::FromBrowserContext(frame->GetBrowserContext())->GetPrefs(),
+            std::move(receiver));
+      }));
+#endif
   map->Add<glic::mojom::WebClientHandler>(&glic::BindGlicWebClientHandler);
   // Defense in depth: privileged capability interfaces are not even registered
   // for a frame outside a privileged process, so a non-PWC frame cannot

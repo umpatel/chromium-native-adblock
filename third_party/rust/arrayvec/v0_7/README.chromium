@@ -1,0 +1,11 @@
+Name: arrayvec
+URL: https://crates.io/crates/arrayvec
+Version: 0.7.9
+Revision: f1a57539648565150cace9873f86240a7186aa0e
+Update Mechanism: Manual (https://crbug.com/449898466)
+License: Apache-2.0
+License File: //third_party/rust/chromium_crates_io/vendor/arrayvec-v0_7/LICENSE-APACHE
+Shipped: yes
+Security Critical: yes
+
+Description: A vector with fixed capacity, backed by an array (it can be stored on the stack too). Implements fixed capacity ArrayVec and ArrayString.

@@ -406,9 +406,9 @@ ColorSpace ColorSpaceWin::FromDXGIColorSpace(
                         ColorSpace::MatrixID::RGB, ColorSpace::RangeID::FULL);
     case DXGI_COLOR_SPACE_RESERVED:
     case DXGI_COLOR_SPACE_CUSTOM:
+    default:
       return ColorSpace();
   }
-  return ColorSpace();
 }
 
 DXGI_FORMAT ColorSpaceWin::GetDXGIFormat(const gfx::ColorSpace& color_space) {

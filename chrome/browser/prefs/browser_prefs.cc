@@ -4,6 +4,12 @@
 
 #include "chrome/browser/prefs/browser_prefs.h"
 
+#include "components/native_adblock/buildflags.h"
+
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+#include "components/native_adblock/adblock_service.h"
+#endif
+
 #include <array>
 #include <optional>
 #include <string>
@@ -2274,6 +2280,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
 // Register prefs applicable to all profiles.
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
                           const std::string& locale) {
+#if BUILDFLAG(ENABLE_NATIVE_ADBLOCK)
+  native_adblock::AdblockService::RegisterProfilePrefs(registry);
+#endif
   TRACE_EVENT0("browser", "chrome::RegisterProfilePrefs");
   // User prefs. Please keep this list alphabetized.
   AccessibilityLabelsService::RegisterProfilePrefs(registry);

@@ -4221,8 +4221,21 @@ void DocumentLoader::SetCodeCacheHost(
 void DocumentLoader::SetSubresourceFilter(
     WebDocumentSubresourceFilter* subresource_filter) {
   DCHECK(subresource_filter);
-  subresource_filter_ = MakeGarbageCollected<SubresourceFilter>(
-      frame_->DomWindow(), base::WrapUnique(subresource_filter));
+  if (subresource_filter_ && subresource_filter_->HasAdditionalFilters()) {
+    subresource_filter_->SetPrimaryFilter(base::WrapUnique(subresource_filter));
+  } else {
+    subresource_filter_ = MakeGarbageCollected<SubresourceFilter>(
+        frame_->DomWindow(), base::WrapUnique(subresource_filter));
+  }
+}
+
+void DocumentLoader::AddSubresourceFilter(
+    std::unique_ptr<WebDocumentSubresourceFilter> filter) {
+  if (!subresource_filter_) {
+    subresource_filter_ =
+        MakeGarbageCollected<SubresourceFilter>(frame_->DomWindow(), nullptr);
+  }
+  subresource_filter_->AddFilter(std::move(filter));
 }
 
 WebDocumentLoader::ExtraData* DocumentLoader::GetExtraData() const {

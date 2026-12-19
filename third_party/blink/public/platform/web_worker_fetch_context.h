@@ -126,6 +126,23 @@ class WebWorkerFetchContext : public base::RefCounted<WebWorkerFetchContext> {
   virtual void SetSubresourceFilterBuilder(
       std::unique_ptr<WebDocumentSubresourceFilter::Builder>) {}
 
+  void AddSubresourceFilterBuilder(
+      std::unique_ptr<WebDocumentSubresourceFilter::Builder> builder) {
+    additional_filter_builders_.push_back(std::move(builder));
+  }
+
+  std::vector<std::unique_ptr<WebDocumentSubresourceFilter>>
+  TakeAdditionalSubresourceFilters() {
+    std::vector<std::unique_ptr<WebDocumentSubresourceFilter>> filters;
+    for (auto& builder : additional_filter_builders_) {
+      if (auto filter = builder->Build()) {
+        filters.push_back(std::move(filter));
+      }
+    }
+    additional_filter_builders_.clear();
+    return filters;
+  }
+
   // Creates a WebDocumentSubresourceFilter on the worker thread using the
   // WebDocumentSubresourceFilter::Builder which is set on the main thread.
   // This method should only be called once.
@@ -172,6 +189,10 @@ class WebWorkerFetchContext : public base::RefCounted<WebWorkerFetchContext> {
       : renderer_preferences_(renderer_preferences) {}
 
   RendererPreferences renderer_preferences_;
+
+ private:
+  std::vector<std::unique_ptr<WebDocumentSubresourceFilter::Builder>>
+      additional_filter_builders_;
 };
 
 }  // namespace blink

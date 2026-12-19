@@ -1,0 +1,26 @@
+Chromium with native ad blocking - Windows x64 development package
+
+Copy Chromium-Native-Adblock-Windows-x64.zip to the other Windows x64 machine,
+extract it, and run Chromium-Native-Adblock-Windows-x64.exe. The native Chromium
+installer installs for the current user. It does not require Visual Studio
+or depot_tools.
+
+This is unsigned, unbranded Chromium, not Google Chrome. Windows or your
+organization may block unsigned software. Follow your organization's policy.
+An existing unbranded Chromium installation may be updated by this installer.
+
+Launch Chromium from its Start menu shortcut. Native blocking is enabled by
+default. The first launch needs an internet connection to download EasyList
+and EasyPrivacy; subsequent refreshes occur while the browser is running.
+If downloads fail, browsing remains available without fresh blocking rules.
+
+Use Windows Settings > Apps > Installed apps > Chromium to uninstall.
+
+This development build has no automatic browser/security updates. Do not
+use it as a production browser for sensitive activity. Scriptlets, advanced
+cosmetics, and an ad-blocker settings UI are not included.
+
+Third-party license notices are available at chrome://credits.
+CopyleftSources.zip contains the vendored Rust copyleft source and licenses,
+plus the native integration source. Keep it with the installer when sharing.
+SHA256SUMS.txt contains SHA-256 checksums for the package files.

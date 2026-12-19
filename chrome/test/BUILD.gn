@@ -37,6 +37,7 @@ import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/guest_view/buildflags/buildflags.gni")
 import("//components/lens/features.gni")
+import("//components/native_adblock/buildflags.gni")
 import("//components/offline_pages/buildflags/features.gni")
 import("//components/on_device_translation/buildflags/features.gni")
 import("//components/optimization_guide/features.gni")
@@ -1250,12 +1251,16 @@ if (is_android) {
 
 if (!is_android) {
   test("browser_tests") {
+    deps = []
+    if (enable_native_adblock) {
+      deps += [ "//components/native_adblock:browser_tests" ]
+    }
     use_xvfb = use_xvfb_in_this_config
 
     configs += [ ":disable_thinlto_cache_flags" ]
     defines = [ "HAS_OUT_OF_PROC_TEST_RUNNER" ]
 
-    deps = [
+    deps += [
       ":platform_browser_tests",
       "//chrome:packed_resources",
       "//chrome/app:browser_tests",
