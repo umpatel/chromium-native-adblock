@@ -67,7 +67,8 @@ try {
         Remove-Item -LiteralPath $bundle
     }
     [IO.Compression.ZipFile]::CreateFromDirectory(
-        (Resolve-Path $package).Path, [IO.Path]::GetFullPath($bundle))
+        (Resolve-Path $package).Path,
+        $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($bundle))
     Write-Output "Installer: $((Resolve-Path $installer).Path)"
     Write-Output "Transfer bundle: $((Resolve-Path $bundle).Path)"
 } finally {
