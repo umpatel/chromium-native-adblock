@@ -9,6 +9,12 @@ This is unsigned, unbranded Chromium, not Google Chrome. Windows or your
 organization may block unsigned software. Follow your organization's policy.
 An existing unbranded Chromium installation may be updated by this installer.
 
+This build enables H.264/AAC alongside VP8, VP9, AV1 and open audio formats.
+HEVC and Dolby Vision require compatible Windows decoders and hardware.
+Protected streaming DRM is not included. Codec support does not add a media
+downloader or guarantee playback on every streaming service. Review codec
+patent and redistribution requirements before sharing binaries.
+
 Launch Chromium from its Start menu shortcut. Native blocking is enabled by
 default. The first launch needs an internet connection to download EasyList
 and EasyPrivacy; subsequent refreshes occur while the browser is running.

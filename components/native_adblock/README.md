@@ -43,6 +43,16 @@ the other machine, extract it, and run the installer. See `INSTALL.txt` for
 installation details, source notices, and development-build limitations.
 The release installer is unsigned and has no automatic browser/security updates.
 
+Both presets enable H.264/AAC through `proprietary_codecs = true` and
+`ffmpeg_branding = "Chrome"` while retaining Chromium browser branding.
+For an existing output directory, add those settings to its `args.gn` before
+rebuilding; the setup scripts do not overwrite existing arguments.
+The release packaging script rejects configurations without these settings.
+Windows HEVC and Dolby Vision decoding depend on platform decoders and hardware;
+the build flags alone do not guarantee playback. Protected streaming requires
+separately licensed DRM integration and is not included. Review codec patent
+and redistribution requirements before distributing binaries.
+
 Native blocking defaults to enabled in these builds. Initial filter-list
 downloads need an internet connection. For a UTF-8 local filter list, launch
 the browser with `--native-adblock-rules=<absolute-path-to-rules>`.

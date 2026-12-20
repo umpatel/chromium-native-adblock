@@ -11,3 +11,5 @@ blink_symbol_level = 0
 v8_symbol_level = 0
 use_remoteexec = false
 enable_native_adblock = true
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"

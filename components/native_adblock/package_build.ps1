@@ -23,7 +23,9 @@ try {
     }
     $settings = Get-Content $arguments -Raw
     foreach ($setting in @('is_debug = false', 'is_component_build = false',
-                          'enable_native_adblock = true')) {
+                          'enable_native_adblock = true',
+                          'proprietary_codecs = true',
+                          'ffmpeg_branding = "Chrome"')) {
         if ($settings -notmatch "(?m)^\s*$([regex]::Escape($setting))\s*$") {
             throw "Packaging requires an explicit '$setting' in args.gn."
         }
