@@ -12,8 +12,22 @@ An existing unbranded Chromium installation may be updated by this installer.
 This build enables H.264/AAC alongside VP8, VP9, AV1 and open audio formats.
 HEVC and Dolby Vision require compatible Windows decoders and hardware.
 Protected streaming DRM is not included. Codec support does not add a media
-downloader or guarantee playback on every streaming service. Review codec
+playback guarantee on every streaming service. Review codec
 patent and redistribution requirements before sharing binaries.
+
+Media downloads is bundled in this package. Right-click media and select
+Quick download media, or right-click a page and select Media downloads for
+detected media and per-site automatic download settings. Approve only trusted
+HTTP(S) origins. Automatic downloads are off by default, limited to 10 attempts
+per page, and disabled in private windows and cross-origin embedded frames.
+Choose images, video and audio separately. High-resolution filtering uses a
+1280-pixel side for images and a 720-pixel shorter side for video; audio has no
+spatial threshold. The highest-rendition option uses advertised srcset,
+data-height and data-bitrate variants, not hidden quality URLs.
+Files are saved under Media/<media-host>/ in your download directory.
+Blob/MSE streams, HLS/DASH assembly and DRM downloads are not supported.
+Some sites require referrers that this downloader cannot supply. Files are not
+opened automatically, and normal download security checks still apply.
 
 Launch Chromium from its Start menu shortcut. Native blocking is enabled by
 default. The first launch needs an internet connection to download EasyList

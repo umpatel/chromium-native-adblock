@@ -18,6 +18,7 @@
 #include "chrome/grit/browser_resources.h"
 #include "chrome/grit/component_extension_resources.h"
 #include "chrome/grit/contextual_tasks_extension_resources.h"
+#include "components/native_media_download/buildflags.h"
 #include "extensions/buildflags/buildflags.h"
 #include "extensions/common/constants.h"
 #include "printing/buildflags/buildflags.h"
@@ -44,6 +45,9 @@ bool IsComponentExtensionAllowlisted(const std::string& extension_id) {
       extension_misc::kContextualTasksExtensionId,
       extension_misc::kGlicExtensionId,
       extension_misc::kInAppPaymentsSupportAppId,
+#if BUILDFLAG(ENABLE_NATIVE_MEDIA_DOWNLOAD)
+      extension_misc::kNativeMediaDownloadExtensionId,
+#endif
 #if BUILDFLAG(ENABLE_WEBUI_NTP)
       extension_misc::kNewTabPageExtensionId,
 #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
@@ -108,6 +112,9 @@ bool IsComponentExtensionAllowlisted(int manifest_resource_id) {
 #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
     case IDR_NETWORK_SPEECH_SYNTHESIS_MANIFEST:
     case IDR_NETWORK_SPEECH_SYNTHESIS_MANIFEST_MV3:
+#if BUILDFLAG(ENABLE_NATIVE_MEDIA_DOWNLOAD)
+    case IDR_NATIVE_MEDIA_DOWNLOAD_MANIFEST:
+#endif
     case IDR_WEBSTORE_MANIFEST:
 
 #if BUILDFLAG(IS_CHROMEOS)

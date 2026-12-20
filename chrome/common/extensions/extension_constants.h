@@ -35,6 +35,9 @@ inline constexpr char kLaunchSourceAppListInfoDialog[] =
 
 namespace extension_misc {
 
+inline constexpr char kNativeMediaDownloadExtensionId[] =
+    "pgiakahigliimlklhmmbjendkjepidga";
+
 // The extension id of the Data Saver extension.
 inline constexpr char kDataSaverExtensionId[] =
     "pfmgfdlgomnbgkofeojodiodmgpgmkac";

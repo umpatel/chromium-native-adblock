@@ -12,6 +12,16 @@
   </outputs>
   <release seq="1">
     <includes>
+      <if expr="enable_native_media_download">
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_MANIFEST" file="native_media_download/manifest.json" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_UTILS_JS" file="native_media_download/media_utils.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_CONTENT_JS" file="native_media_download/content.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_BACKGROUND_JS" file="native_media_download/background.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_POPUP_HTML" file="native_media_download/popup.html" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_POPUP_CSS" file="native_media_download/popup.css" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_POPUP_JS" file="native_media_download/popup.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_STRINGS_JS" file="native_media_download/strings.js" type="BINDATA" />
+      </if>
       <include name="IDR_NETWORK_SPEECH_SYNTHESIS_JS" file="network_speech_synthesis/tts_extension.js" type="BINDATA" />
 
       <include name="IDR_NETWORK_SPEECH_SYNTHESIS_MV3_AUDIO_HTML" file="network_speech_synthesis/mv3/audio.html" type="BINDATA" />

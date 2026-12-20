@@ -57,5 +57,44 @@ Native blocking defaults to enabled in these builds. Initial filter-list
 downloads need an internet connection. For a UTF-8 local filter list, launch
 the browser with `--native-adblock-rules=<absolute-path-to-rules>`.
 
+## Media downloads
+
+Both presets also enable the bundled Media downloads component extension through
+`enable_native_media_download = true`. It uses Chromium's download manager and
+is independent of the ad-blocking engine and media playback codecs.
+For an existing output directory, add the flag to `args.gn` before rebuilding.
+
+Right-click an image, video or audio element and select **Quick download media**
+to save it without a Save As dialog. Right-click a page and select **Media
+downloads**, or use its toolbar panel, to inspect detected media and manage site
+rules. Downloads are saved under `Media/<media-host>/` in the configured download
+directory; Chromium still applies download policies and security checks.
+
+Automatic downloads are off by default. Approve an exact HTTP(S) origin and
+choose images, video and/or audio. Approval does not extend to subdomains,
+different ports, cross-origin embedded frames or private windows. You can remove
+approval from the saved-sites list. Rules persist within the browser profile.
+
+The high-resolution option requires images to have a side at least 1280 pixels
+and videos to have a shorter side at least 720 pixels. Audio has no spatial
+threshold and requires its own opt-in. The highest-rendition option selects the
+largest image `srcset` candidate and media sources explicitly labelled with
+`data-height` (video) or `data-bitrate` (audio); otherwise it uses the current
+source. It does not guess hidden site-specific quality URLs.
+
+There are at most 10 automatic download attempts per page navigation, with URL
+deduplication. Failed attempts also count; manual downloads remain available.
+Only direct HTTP(S) media is supported, not blob/MSE streams, HLS/DASH assembly,
+DRM or arbitrary CSS background images. Some sites require referrers that the
+extension download API cannot supply. Downloading never opens a file or
+bypasses a security warning. Approving a site allows it to trigger file transfers
+and consume bandwidth/storage; review site rules carefully.
+
+Downloader policy tests use the existing Node test runner:
+
+```powershell
+node --test src\chrome\test\data\native_media_download\media_download.test.cjs
+```
+
 Do not commit build outputs, browser profiles, downloaded personal data, or
 authentication credentials.

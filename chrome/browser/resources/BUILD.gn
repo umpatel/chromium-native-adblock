@@ -8,6 +8,7 @@ import("//chrome/browser/ttc/core/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/compose/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
+import("//components/native_media_download/buildflags.gni")
 import("//components/on_device_translation/buildflags/features.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//content/browser/devtools/features.gni")
@@ -305,6 +306,19 @@ if (enable_extensions_core) {
     }
 
     defines = chrome_grit_defines
+    defines += [ "enable_native_media_download=$enable_native_media_download" ]
+    if (enable_native_media_download) {
+      inputs += [
+        "native_media_download/manifest.json",
+        "native_media_download/media_utils.js",
+        "native_media_download/content.js",
+        "native_media_download/background.js",
+        "native_media_download/popup.html",
+        "native_media_download/popup.css",
+        "native_media_download/popup.js",
+        "native_media_download/strings.js",
+      ]
+    }
     if (enable_hangout_services_extension) {
       defines += [ "enable_hangout_services_extension" ]
     }

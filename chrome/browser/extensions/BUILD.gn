@@ -634,6 +634,7 @@ source_set("extensions") {
     "//components/guest_view/common",
     "//components/infobars/content",
     "//components/infobars/core",
+    "//components/native_media_download:buildflags",
     "//components/no_state_prefetch/browser",
     "//components/performance_manager",
     "//components/policy/core/browser",

@@ -9,6 +9,7 @@ blink_symbol_level = 0
 v8_symbol_level = 0
 use_remoteexec = false
 enable_native_adblock = true
+enable_native_media_download = true
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 root_extra_deps = [ "//components/native_adblock:native_adblock_unittests" ]

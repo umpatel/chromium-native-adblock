@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Media downloads</title>
+<link rel="stylesheet" href="popup.css">
+<main>
+  <h1 data-i18n="name"></h1>
+  <p data-i18n="help"></p>
+  <section>
+    <h2 data-i18n="siteSettings"></h2>
+    <label for="origin" data-i18n="siteOrigin"></label>
+    <input id="origin" type="url" placeholder="https://example.com">
+    <label><input id="enabled" type="checkbox"><span data-i18n="automatic"></span></label>
+    <div class="types">
+      <label><input id="images" type="checkbox"><span data-i18n="images"></span></label>
+      <label><input id="videos" type="checkbox"><span data-i18n="videos"></span></label>
+      <label><input id="audio" type="checkbox"><span data-i18n="audio"></span></label>
+    </div>
+    <label><input id="preferHighest" type="checkbox"><span data-i18n="preferHighest"></span></label>
+    <label><input id="highResolutionOnly" type="checkbox"><span data-i18n="highResolutionOnly"></span></label>
+    <button id="save" data-i18n="save"></button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <section>
+    <h2 data-i18n="detectedMedia"></h2>
+    <p id="count"></p>
+    <div id="candidates"></div>
+    <button id="downloads" data-i18n="openDownloads"></button>
+  </section>
+  <section>
+    <h2 data-i18n="savedSites"></h2>
+    <div id="sites"></div>
+  </section>
+</main>
+<script type="module" src="popup.js"></script>
+</html>

@@ -46,6 +46,7 @@
 #include "chrome/grit/generated_resources.h"
 #include "components/component_updater/component_updater_paths.h"
 #include "components/crx_file/id_util.h"
+#include "components/native_media_download/buildflags.h"
 #include "components/omnibox/common/omnibox_features.h"
 #include "components/prefs/pref_service.h"
 #include "components/version_info/version_info.h"
@@ -786,6 +787,10 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
   }
 
   if (!skip_session_components) {
+#if BUILDFLAG(ENABLE_NATIVE_MEDIA_DOWNLOAD)
+    Add(IDR_NATIVE_MEDIA_DOWNLOAD_MANIFEST,
+        base::FilePath(FILE_PATH_LITERAL("native_media_download")));
+#endif
 #if BUILDFLAG(IS_CHROMEOS)
     Add(IDR_ECHO_MANIFEST,
         base::FilePath(FILE_PATH_LITERAL("/usr/share/chromeos-assets/echo")));
