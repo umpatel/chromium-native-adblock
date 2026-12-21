@@ -84,8 +84,29 @@ source. It does not guess hidden site-specific quality URLs.
 
 There are at most 10 automatic download attempts per page navigation, with URL
 deduplication. Failed attempts also count; manual downloads remain available.
-Only direct HTTP(S) media is supported, not blob/MSE streams, HLS/DASH assembly,
-DRM or arbitrary CSS background images. Some sites require referrers that the
+Direct HTTP(S) media and unencrypted HLS (`.m3u8`) recordings are supported.
+For HLS, choose a detected playlist or paste its URL into the panel's HLS field.
+A dedicated tab offers advertised quality choices, progress and cancellation.
+Keep it open until the assembled file finishes saving through Chromium Downloads.
+Muxed MPEG-TS, fragmented MP4 with `EXT-X-MAP`, ADTS AAC, relative URLs and
+byte-range segments are supported. Output retains its original `.ts`, `.mp4`
+or `.aac` container; there is no transcoding. HLS jobs are limited to 256 MiB,
+2,000 segments, 32 MiB per part, 1 MiB per playlist and two open download tabs.
+Transient requests are retried up to twice, with a 30-second request timeout.
+Downloads cannot resume after closing the HLS tab or restarting the browser.
+
+Automatic HLS downloads require the additional **Also allow HLS recordings**
+opt-in, as well as site and media-type approval. Highest-rendition selection
+uses master-playlist resolution and bandwidth. Automatic high-resolution-only
+video requires at least 720 pixels on the shorter side of the selected variant;
+playlists without sufficient advertised/known dimensions are skipped.
+
+Live capture, encrypted HLS (including AES-128), DRM, separate audio/video
+track merging, discontinuities, DASH, arbitrary blob/MSE extraction and CSS
+background images are not supported. No encryption keys are requested.
+An HLS URL must be advertised by a media element or entered explicitly; there is
+no network interception or site-specific extraction (including YouTube).
+Some sites require referrers that the
 extension download API cannot supply. Downloading never opens a file or
 bypasses a security warning. Approving a site allows it to trigger file transfers
 and consume bandwidth/storage; review site rules carefully.
@@ -93,7 +114,7 @@ and consume bandwidth/storage; review site rules carefully.
 Downloader policy tests use the existing Node test runner:
 
 ```powershell
-node --test src\chrome\test\data\native_media_download\media_download.test.cjs
+node --test src\chrome\test\data\native_media_download\media_download.test.cjs src\chrome\test\data\native_media_download\hls.test.cjs
 ```
 
 Do not commit build outputs, browser profiles, downloaded personal data, or

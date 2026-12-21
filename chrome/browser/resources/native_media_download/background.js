@@ -56,6 +56,7 @@ function allCandidates(state) {
 async function startDownload(tab, state, candidate, automatic, rule) {
   const selected = {...candidate, url: rule.preferHighest ?
       candidate.url : candidate.currentUrl};
+  selected.hls = utils.isHlsUrl(selected.url);
   if (automatic && (state.seen.includes(selected.url) ||
       state.automaticCount >= maxAutomaticDownloads)) {
     return;
@@ -65,6 +66,31 @@ async function startDownload(tab, state, candidate, automatic, rule) {
     state.automaticCount++;
   }
   try {
+    if (selected.hls) {
+      const jobs = (await chrome.storage.session.get('hlsJobs')).hlsJobs || {};
+      if (Object.keys(jobs).length >= 2) {
+        throw errorFor('hlsBusy');
+      }
+      const jobId = crypto.randomUUID();
+      jobs[jobId] = {
+        candidate: selected, rule, automatic, sourceTabId: tab.id,
+        documentId: state.documentId,
+      };
+      await chrome.storage.session.set({hlsJobs: jobs});
+      try {
+        const jobTab = await chrome.tabs.create({
+          url: chrome.runtime.getURL(`hls.html?job=${jobId}`), active: !automatic,
+        });
+        jobs[jobId].tabId = jobTab.id;
+        await chrome.storage.session.set({hlsJobs: jobs});
+      } catch (error) {
+        delete jobs[jobId];
+        await chrome.storage.session.set({hlsJobs: jobs});
+        throw error;
+      }
+      state.error = '';
+      return;
+    }
     const id = await chrome.downloads.download({
       url: selected.url, filename: utils.filename(selected),
       saveAs: false, conflictAction: 'uniquify',
@@ -125,6 +151,33 @@ async function handle(message, sender) {
   if (!sender.url?.startsWith(chrome.runtime.getURL(''))) {
     throw errorFor('settingsPanelOnly');
   }
+  if (message.type === 'hlsJob' || message.type === 'hlsFinished') {
+    const url = new URL(sender.url);
+    if (url.pathname !== '/hls.html' || url.searchParams.get('job') !== message.jobId) {
+      throw errorFor('settingsPanelOnly');
+    }
+    const jobs = (await chrome.storage.session.get('hlsJobs')).hlsJobs || {};
+    const job = jobs[message.jobId];
+    if (!job) {
+      throw errorFor('hlsExpired');
+    }
+    if (message.type === 'hlsJob') {
+      return {job};
+    }
+    delete jobs[message.jobId];
+    await chrome.storage.session.set({hlsJobs: jobs});
+    if (message.error) {
+      try {
+        const tab = await chrome.tabs.get(job.sourceTabId);
+        const state = await stateFor(tab);
+        if (state.documentId === job.documentId) {
+          state.error = String(message.error).slice(0, 500);
+          await saveState(tab, state);
+        }
+      } catch {}
+    }
+    return {};
+  }
   if (message.type === 'setRule') {
     const site = utils.origin(message.origin);
     if (!site) {
@@ -158,6 +211,15 @@ async function handle(message, sender) {
   const state = await stateFor(tab);
   const storedRules = await rules();
   const rule = utils.normalizeRule(storedRules[utils.origin(tab.url)]);
+  if (message.type === 'downloadHls') {
+    const candidate = utils.normalizeCandidate({kind: 'video', url: message.url});
+    if (!candidate?.hls) {
+      throw errorFor('hlsInvalid');
+    }
+    await startDownload(tab, state, candidate, false, rule);
+    await saveState(tab, state);
+    return {};
+  }
   if (message.type === 'panel') {
     return {
       origin: utils.origin(tab.url), rule, rules: storedRules,
@@ -185,7 +247,16 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 
 chrome.tabs.onRemoved.addListener(tabId => {
-  serial(() => chrome.storage.session.remove(`tab:${tabId}`)).catch(() => {});
+  serial(async () => {
+    await chrome.storage.session.remove(`tab:${tabId}`);
+    const jobs = (await chrome.storage.session.get('hlsJobs')).hlsJobs || {};
+    for (const [id, job] of Object.entries(jobs)) {
+      if (job.tabId === tabId) {
+        delete jobs[id];
+      }
+    }
+    await chrome.storage.session.set({hlsJobs: jobs});
+  }).catch(() => {});
 });
 
 chrome.webNavigation.onCommitted.addListener(details => {

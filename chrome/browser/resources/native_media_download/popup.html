@@ -17,6 +17,7 @@
       <label><input id="videos" type="checkbox"><span data-i18n="videos"></span></label>
       <label><input id="audio" type="checkbox"><span data-i18n="audio"></span></label>
     </div>
+    <label><input id="hls" type="checkbox"><span data-i18n="automaticHls"></span></label>
     <label><input id="preferHighest" type="checkbox"><span data-i18n="preferHighest"></span></label>
     <label><input id="highResolutionOnly" type="checkbox"><span data-i18n="highResolutionOnly"></span></label>
     <button id="save" data-i18n="save"></button>
@@ -27,6 +28,12 @@
     <p id="count"></p>
     <div id="candidates"></div>
     <button id="downloads" data-i18n="openDownloads"></button>
+  </section>
+  <section>
+    <h2 data-i18n="hlsTitle"></h2>
+    <label for="hlsUrl" data-i18n="hlsUrl"></label>
+    <input id="hlsUrl" type="url" placeholder="https://example.com/recording.m3u8">
+    <button id="downloadHls" data-i18n="download"></button>
   </section>
   <section>
     <h2 data-i18n="savedSites"></h2>

@@ -317,6 +317,9 @@ if (enable_extensions_core) {
         "native_media_download/popup.css",
         "native_media_download/popup.js",
         "native_media_download/strings.js",
+        "native_media_download/hls.js",
+        "native_media_download/hls.html",
+        "native_media_download/hls_download.js",
       ]
     }
     if (enable_hangout_services_extension) {

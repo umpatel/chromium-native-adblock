@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>HLS download</title>
+<link rel="stylesheet" href="popup.css">
+<main>
+  <h1>HLS download</h1>
+  <p>Unencrypted recordings only. Keep this tab open until the download completes.
+  Maximum 256 MiB and 2,000 segments. Files retain their original MP4, TS or AAC container.
+  Live streams, encryption, separate audio tracks and discontinuities are not supported.</p>
+  <p id="source"></p>
+  <label for="quality">Quality</label>
+  <select id="quality" disabled></select>
+  <button id="start" disabled>Download</button>
+  <button id="cancel">Cancel</button>
+  <progress id="progress" value="0" max="1"></progress>
+  <p id="status" role="status" aria-live="polite">Loading playlist...</p>
+  <a href="chrome://downloads" id="downloads">Open Downloads</a>
+</main>
+<script type="module" src="hls_download.js"></script>
+</html>

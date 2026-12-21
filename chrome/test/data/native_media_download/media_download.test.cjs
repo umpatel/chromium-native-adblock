@@ -26,6 +26,7 @@ function harness(initial = {}) {
   const local = structuredClone(initial.local || {});
   const session = structuredClone(initial.session || {});
   const downloads = [];
+  const createdTabs = [];
   const tab = {id: 1, url: 'https://site.test/page', incognito: false};
   const frame = {documentId: 'document-1', documentLifecycle: 'active'};
   const area = data => ({
@@ -46,7 +47,11 @@ function harness(initial = {}) {
       },
       async query() { return [{...tab}]; },
       async sendMessage() {},
-      async create() {},
+      async create(options) {
+        const created = {id: 100 + createdTabs.length, ...options};
+        createdTabs.push(created);
+        return created;
+      },
       onRemoved: event(),
     },
     webNavigation: {
@@ -70,7 +75,7 @@ function harness(initial = {}) {
     },
     i18n: {getMessage: key => key},
   };
-  const context = vm.createContext({chrome, URL, console});
+  const context = vm.createContext({chrome, URL, console, crypto: require('node:crypto')});
   vm.runInContext(fs.readFileSync(path.join(resources, 'media_utils.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(resources, 'strings.js'), 'utf8')
       .replace('export function getMessage', 'function getMessage'), context);
@@ -90,7 +95,7 @@ function harness(initial = {}) {
     panelSend({type: 'setRule', origin, rule});
   return {
     context, utils: context.NativeMediaUtils, chrome, local, session, downloads,
-    tab, frame, sender, send, panelSend, discover, setRule,
+    tab, frame, sender, send, panelSend, discover, setRule, createdTabs,
   };
 }
 
@@ -108,7 +113,7 @@ test('largest srcset selects width and density candidates without rewriting URLs
 test('unsupported streams and unsafe URLs never become download candidates', () => {
   const {utils} = harness();
   for (const url of ['blob:https://site.test/123', 'data:image/png;base64,AA',
-    'https://site.test/stream.m3u8', 'https://site.test/stream.mpd',
+    'https://site.test/stream.m3u', 'https://site.test/stream.mpd',
     'https://user:password@site.test/a.jpg', 'https://site.test/a.exe',
     'https://site.test/a.%65xe']) {
     assert.equal(utils.normalizeCandidate({...largeImage, url}), null);
@@ -316,4 +321,56 @@ test('a new document resets candidates and allows a new automatic download', asy
   await h.discover([largeImage], {documentId: 'document-2', url: h.tab.url});
   assert.equal(h.downloads.length, 2);
   assert.equal((await h.panelSend({type: 'panel'})).automaticCount, 1);
+});
+
+test('HLS is discoverable but automatic assembly requires an additional opt-in', async () => {
+  const h = harness();
+  const candidate = {kind: 'video', url: 'https://site.test/master.m3u8'};
+  await h.setRule({enabled: true});
+  await h.discover([candidate]);
+  assert.equal(h.createdTabs.length, 0);
+  assert.equal((await h.panelSend({type: 'panel'})).candidates[0].hls, true);
+  await h.setRule({enabled: true, hls: true});
+  assert.equal(h.createdTabs.length, 1);
+  assert.equal(h.createdTabs[0].active, false);
+  assert.equal(h.downloads.length, 0);
+  await h.discover([candidate]);
+  assert.equal(h.createdTabs.length, 1);
+  const [job] = Object.values(h.session.hlsJobs);
+  assert.equal(job.automatic, true);
+  assert.equal(job.rule.highResolutionOnly, true);
+});
+
+test('manual HLS jobs are bounded and only their extension page can read or finish them', async () => {
+  const h = harness();
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await h.panelSend({
+      type: 'downloadHls', url: `https://site.test/${i}.m3u8`,
+    })).ok, true);
+  }
+  assert.equal(h.createdTabs[0].active, true);
+  assert.equal((await h.panelSend({
+    type: 'downloadHls', url: 'https://site.test/third.m3u8',
+  })).ok, false);
+  const jobId = Object.keys(h.session.hlsJobs)[0];
+  assert.equal((await h.send({type: 'hlsJob', jobId})).ok, false);
+  assert.equal((await h.panelSend({type: 'hlsJob', jobId})).ok, false);
+  const source = {id, url: h.createdTabs[0].url};
+  assert.equal((await h.send({type: 'hlsJob', jobId}, source)).job.candidate.url,
+      'https://site.test/0.m3u8');
+  await h.send({type: 'hlsFinished', jobId, error: 'Test failure'}, source);
+  assert.equal((await h.panelSend({type: 'panel'})).error, 'Test failure');
+  assert.equal(Object.keys(h.session.hlsJobs).length, 1);
+  h.chrome.tabs.onRemoved.listeners[0](h.createdTabs[1].id);
+  await h.panelSend({type: 'panel'});
+  assert.equal(Object.keys(h.session.hlsJobs).length, 0);
+});
+
+test('content scripts cannot start HLS jobs and private tabs remain excluded', async () => {
+  const h = harness();
+  const message = {type: 'downloadHls', url: 'https://site.test/master.m3u8'};
+  assert.equal((await h.send(message)).ok, false);
+  h.tab.incognito = true;
+  assert.equal((await h.panelSend(message)).ok, false);
+  assert.equal(h.createdTabs.length, 0);
 });

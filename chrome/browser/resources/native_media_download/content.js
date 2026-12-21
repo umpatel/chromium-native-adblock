@@ -18,7 +18,11 @@
       const element = elements[index];
       const kind = element.tagName === 'IMG' ? 'image' :
           element.tagName === 'VIDEO' ? 'video' : 'audio';
-      const currentUrl = utils.mediaUrl(element.currentSrc || element.src, document.baseURI);
+      const sources = [...element.querySelectorAll('source')];
+      const playlist = kind !== 'image' && sources.find(source =>
+        utils.isHlsUrl(utils.mediaUrl(source.src, document.baseURI)));
+      const currentUrl = utils.mediaUrl(element.currentSrc || element.src, document.baseURI) ||
+          (playlist && utils.mediaUrl(playlist.src, document.baseURI));
       if (!currentUrl || (kind !== 'image' && element.mediaKeys)) {
         continue;
       }
@@ -52,7 +56,7 @@
         }
       } else {
         let quality = kind === 'video' ? height : 0;
-        for (const source of element.querySelectorAll('source')) {
+        for (const source of sources) {
           const nextUrl = utils.mediaUrl(source.src, document.baseURI);
           const value = Number(source.getAttribute(kind === 'video' ?
               'data-height' : 'data-bitrate'));

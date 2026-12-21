@@ -4,7 +4,15 @@
 
 (() => {
   const kinds = new Set(['image', 'video', 'audio']);
-  const unsafeExtensions = /\.(?:exe|dll|msi|bat|cmd|ps1|lnk|com|scr|js|html?|m3u8?|mpd)$/i;
+  const unsafeExtensions = /\.(?:exe|dll|msi|bat|cmd|ps1|lnk|com|scr|js|html?|m3u|mpd)$/i;
+
+  function isHlsUrl(value) {
+    try {
+      return /\.m3u8$/i.test(decodeURIComponent(new URL(value).pathname));
+    } catch {
+      return false;
+    }
+  }
 
   function mediaUrl(value, base) {
     if (typeof value !== 'string' || value.length > 8192) {
@@ -53,6 +61,7 @@
       height: dimension(value.height),
       currentWidth: dimension(value.currentWidth ?? value.width),
       currentHeight: dimension(value.currentHeight ?? value.height),
+      hls: isHlsUrl(url),
     };
   }
 
@@ -64,6 +73,7 @@
       audio: value.audio === true,
       preferHighest: value.preferHighest !== false,
       highResolutionOnly: value.highResolutionOnly !== false,
+      hls: value.hls === true,
     };
   }
 
@@ -71,6 +81,10 @@
     if (!rule.enabled ||
         !rule[{image: 'images', video: 'videos', audio: 'audio'}[candidate.kind]]) {
       return false;
+    }
+    if (candidate.hls) {
+      // The selected playlist's advertised resolution is checked before fetching segments.
+      return rule.hls;
     }
     if (!rule.highResolutionOnly || candidate.kind === 'audio') {
       return true;
@@ -140,7 +154,7 @@
   }
 
   globalThis.NativeMediaUtils = Object.freeze({
-    mediaUrl, origin, normalizeCandidate, normalizeRule, eligible,
+    mediaUrl, isHlsUrl, origin, normalizeCandidate, normalizeRule, eligible,
     largestSrcset, filename,
   });
 })();

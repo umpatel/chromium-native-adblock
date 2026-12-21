@@ -25,7 +25,18 @@ Choose images, video and audio separately. High-resolution filtering uses a
 spatial threshold. The highest-rendition option uses advertised srcset,
 data-height and data-bitrate variants, not hidden quality URLs.
 Files are saved under Media/<media-host>/ in your download directory.
-Blob/MSE streams, HLS/DASH assembly and DRM downloads are not supported.
+Unencrypted HLS (.m3u8) recordings can be assembled from MPEG-TS, fragmented
+MP4 or ADTS AAC segments. Choose a detected playlist or paste its URL in the
+Media downloads panel. A download tab offers quality selection, progress and
+cancellation; keep it open until the file finishes saving. Output retains its
+original TS, MP4 or AAC container. Limits: 256 MiB, 2,000 segments, 32 MiB per
+part, 1 MiB per playlist and two open HLS tabs. Automatic HLS requires its own
+additional site-rule checkbox. High-resolution automatic video requires a
+selected variant with at least 720 pixels on its shorter side.
+Live capture, encrypted HLS, DRM, separate audio/video merging, discontinuities,
+DASH and arbitrary blob/MSE extraction (including YouTube) are not supported.
+No encryption keys are requested. HLS downloads cannot resume after closing
+their tab or restarting the browser.
 Some sites require referrers that this downloader cannot supply. Files are not
 opened automatically, and normal download security checks still apply.
 

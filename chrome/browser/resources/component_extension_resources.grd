@@ -21,6 +21,9 @@
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_POPUP_CSS" file="native_media_download/popup.css" type="BINDATA" />
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_POPUP_JS" file="native_media_download/popup.js" type="BINDATA" />
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_STRINGS_JS" file="native_media_download/strings.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_JS" file="native_media_download/hls.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_HTML" file="native_media_download/hls.html" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_DOWNLOAD_JS" file="native_media_download/hls_download.js" type="BINDATA" />
       </if>
       <include name="IDR_NETWORK_SPEECH_SYNTHESIS_JS" file="network_speech_synthesis/tts_extension.js" type="BINDATA" />
 

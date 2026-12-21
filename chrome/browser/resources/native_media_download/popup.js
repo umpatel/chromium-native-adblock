@@ -7,7 +7,7 @@ import {getMessage} from './strings.js';
 
 const utils = globalThis.NativeMediaUtils;
 const $ = id => document.getElementById(id);
-const fields = ['enabled', 'images', 'videos', 'audio', 'preferHighest', 'highResolutionOnly'];
+const fields = ['enabled', 'images', 'videos', 'audio', 'preferHighest', 'highResolutionOnly', 'hls'];
 let tabId;
 let panel;
 let updating = false;
@@ -67,7 +67,7 @@ async function refresh() {
       const url = panel.rule.preferHighest ? candidate.url : candidate.currentUrl;
       const dimensions = candidate.width && candidate.height ?
           ` ${candidate.width}x${candidate.height}` : '';
-      return item(`${getMessage(candidate.kind)}${dimensions}: ${url}`,
+      return item(`${getMessage(candidate.kind)}${candidate.hls ? ' HLS' : ''}${dimensions}: ${url}`,
           'download', async () => {
             await send({type: 'download', url: candidate.url});
             $('status').textContent = getMessage('downloadStarted');
@@ -106,6 +106,14 @@ $('save').addEventListener('click', async () => {
 });
 
 $('downloads').addEventListener('click', () => chrome.tabs.create({url: 'chrome://downloads'}));
+$('downloadHls').addEventListener('click', async () => {
+  try {
+    await send({type: 'downloadHls', url: $('hlsUrl').value});
+    $('status').textContent = getMessage('hlsOpened');
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
+});
 
 async function initialize() {
   const parameter = new URL(location.href).searchParams.get('tab');
