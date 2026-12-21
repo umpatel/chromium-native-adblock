@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Media downloads",
   "description": "Quick-save media and automatically download media from approved sites.",
-  "version": "1.0",
+  "version": "1.1",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyKmWHW5zxQklydRK4IGuLBS557S+SfSQVKwRMXAmluIDKjoto4HxIIQJmexjCJL2oK2EOlGq7Rg/PDp0lV90+/uzNIvPh8pHMZw2G482JkAY8Ja4E9tMipSePvss/YyAWic6G75H+TLD7c0t+iXE6k5oUU9gfMmjupD2dmR2T07gS2Vmida1ActBfSNXhPKrVK4VS+vrH9EoZ0Pjobn/bz7KK6367kHiML8RTUClUq5JkRLifnjQGWR8MtXIxpmt7Yxc2kl7ShhyJysHQDg8IM6fLx0VbX0lzLaqgB6/5dtvSkEG8qMw6L5xpZ5mMrFOycINmCYVCPsIN6f8itpfLQIDAQAB",
   "permissions": ["contextMenus", "downloads", "storage", "tabs", "webNavigation"],
   "host_permissions": ["http://*/*", "https://*/*"],
