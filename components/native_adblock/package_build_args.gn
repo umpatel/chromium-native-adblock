@@ -4,6 +4,7 @@
 
 is_debug = false
 is_official_build = false
+generate_about_credits = true
 is_component_build = false
 target_cpu = "x64"
 symbol_level = 0

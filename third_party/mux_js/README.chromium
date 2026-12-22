@@ -1,0 +1,22 @@
+Name: mux.js
+URL: https://github.com/videojs/mux.js
+Version: 6.3.0
+License: Apache 2.0
+License File: LICENSE
+Security Critical: yes
+Shipped: yes
+
+Description:
+Browser-side MPEG-TS/ADTS H.264/AAC to fragmented MP4 transmuxer.
+Only the upstream dist/mux-mp4.js browser bundle is shipped.
+Used by the opt-in native media downloader; no runtime CDN or Node dependency.
+
+Local Modifications:
+None.
+
+Source:
+https://registry.npmjs.org/mux.js/-/mux.js-6.3.0.tgz
+Package integrity:
+sha512-/QTkbSAP2+w1nxV+qTcumSDN5PA98P0tjrADijIzQHe85oBK3Akhy9AHlH0ne/GombLMz1rLyvVsmrgRxoPDrQ==
+Bundle SHA-256:
+550e1c68253f1dbe7d620d29a70f418e48ca0054149f186df76dd8948e0176d9

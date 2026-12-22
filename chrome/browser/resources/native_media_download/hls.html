@@ -7,11 +7,13 @@
 <main>
   <h1>HLS download</h1>
   <p>Unencrypted recordings only. Keep this tab open until the download completes.
-  Maximum 256 MiB and 2,000 segments. Files retain their original MP4, TS or AAC container.
+  Media is streamed to temporary disk files; there is no fixed total-size or segment-count cap.
+  Allow enough disk space for staging and the final download.
   Live streams, encryption, separate audio tracks and discontinuities are not supported.</p>
   <p id="source"></p>
   <label for="quality">Quality</label>
   <select id="quality" disabled></select>
+  <label><input id="convert" type="checkbox" checked>Save as MP4 (remux compatible H.264/AAC without quality loss)</label>
   <button id="start" disabled>Download</button>
   <button id="cancel">Cancel</button>
   <progress id="progress" value="0" max="1"></progress>

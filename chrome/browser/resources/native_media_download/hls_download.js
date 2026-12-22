@@ -4,6 +4,8 @@
 
 import './media_utils.js';
 import './hls.js';
+import './mux-mp4.js';
+import {createDiskOutput} from './disk_storage.js';
 import {getMessage} from './strings.js';
 
 const $ = id => document.getElementById(id);
@@ -16,6 +18,8 @@ let choices;
 let blobUrl;
 let downloadId;
 let finished = false;
+let diskOutput;
+let working = false;
 
 async function finish(error = '') {
   if (finished) {
@@ -25,9 +29,11 @@ async function finish(error = '') {
   $('start').disabled = true;
   $('cancel').disabled = true;
   $('quality').disabled = true;
+  $('convert').disabled = true;
   if (blobUrl) {
     URL.revokeObjectURL(blobUrl);
   }
+  await diskOutput?.dispose();
   await chrome.runtime.sendMessage({type: 'hlsFinished', jobId, error}).catch(() => {});
 }
 
@@ -38,8 +44,10 @@ async function failed(error) {
 }
 
 async function start() {
+  working = true;
   $('start').disabled = true;
   $('quality').disabled = true;
+  $('convert').disabled = true;
   try {
     const choice = choices[Number($('quality').value)];
     const playlist = await hls.resolvePlaylist(choice, controller.signal, job.rule.preferHighest);
@@ -47,13 +55,14 @@ async function start() {
         Math.min(playlist.width, playlist.height) < 720) {
       throw new Error('hlsResolution');
     }
+    diskOutput = await createDiskOutput(jobId);
     const result = await hls.assemble(playlist, controller.signal, value => {
       $('progress').max = value.total;
       $('progress').value = value.completed;
       $('status').textContent = getMessage('hlsProgress', [
         value.completed, value.total, (value.bytes / 1048576).toFixed(1),
       ]);
-    });
+    }, diskOutput, $('convert').checked);
     controller.signal.throwIfAborted();
     blobUrl = URL.createObjectURL(result.blob);
     const filename = utils.filename(job.candidate).replace(/\.[^/.]+$/, '') +
@@ -69,6 +78,8 @@ async function start() {
     await checkDownload();
   } catch (error) {
     await failed(error);
+  } finally {
+    working = false;
   }
 }
 
@@ -96,7 +107,9 @@ $('cancel').addEventListener('click', async () => {
   if (downloadId !== undefined) {
     await chrome.downloads.cancel(downloadId).catch(() => {});
   }
-  await failed(new Error('hlsCancelled'));
+  if (!working) {
+    await failed(new Error('hlsCancelled'));
+  }
 });
 $('downloads').addEventListener('click', event => {
   event.preventDefault();

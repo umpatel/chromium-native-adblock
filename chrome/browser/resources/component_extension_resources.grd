@@ -24,6 +24,8 @@
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_JS" file="native_media_download/hls.js" type="BINDATA" />
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_HTML" file="native_media_download/hls.html" type="BINDATA" />
         <include name="IDR_NATIVE_MEDIA_DOWNLOAD_HLS_DOWNLOAD_JS" file="native_media_download/hls_download.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_DISK_STORAGE_JS" file="native_media_download/disk_storage.js" type="BINDATA" />
+        <include name="IDR_NATIVE_MEDIA_DOWNLOAD_MUX_JS" file="../../../third_party/mux_js/mux-mp4.js" resource_path="native_media_download/mux-mp4.js" type="BINDATA" />
       </if>
       <include name="IDR_NETWORK_SPEECH_SYNTHESIS_JS" file="network_speech_synthesis/tts_extension.js" type="BINDATA" />
 

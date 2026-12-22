@@ -23,6 +23,7 @@ try {
     }
     $settings = Get-Content $arguments -Raw
     foreach ($setting in @('is_debug = false', 'is_component_build = false',
+                          'generate_about_credits = true',
                           'enable_native_adblock = true',
                           'enable_native_media_download = true',
                           'proprietary_codecs = true',
@@ -52,6 +53,7 @@ try {
     Copy-Item (Join-Path $OutputDirectory 'mini_installer.exe') $installer -Force
     Copy-Item (Join-Path $PSScriptRoot 'INSTALL.txt') $package -Force
     Copy-Item 'LICENSE' (Join-Path $package 'LICENSE.txt') -Force
+    Copy-Item 'third_party\mux_js\LICENSE' (Join-Path $package 'mux-js-LICENSE.txt') -Force
     & 'third_party\cpython3\host\bin\python3.exe' `
         (Join-Path $PSScriptRoot 'package_sources.py') `
         (Join-Path $package 'CopyleftSources.zip')

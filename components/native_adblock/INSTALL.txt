@@ -28,9 +28,19 @@ Files are saved under Media/<media-host>/ in your download directory.
 Unencrypted HLS (.m3u8) recordings can be assembled from MPEG-TS, fragmented
 MP4 or ADTS AAC segments. Choose a detected playlist or paste its URL in the
 Media downloads panel. A download tab offers quality selection, progress and
-cancellation; keep it open until the file finishes saving. Output retains its
-original TS, MP4 or AAC container. Limits: 256 MiB, 2,000 segments, 32 MiB per
-part, 1 MiB per playlist and two open HLS tabs. Automatic HLS requires its own
+cancellation; keep it open until the file finishes saving. Save as MP4 is
+selected by default and remuxes compatible H.264/AAC TS or AAC without
+re-encoding. Existing fragmented MP4 is preserved. Uncheck Save as MP4 to keep
+the original TS/AAC container. Incompatible codecs are not transcoded.
+Media and remuxed output are streamed to temporary disk files in the browser
+profile before Chromium copies the final file to Downloads. There is no fixed
+total-size, per-segment-size or segment-count cap; allow sufficient disk space
+for staging and the final copy (roughly twice the output plus the current part).
+Network and codec buffers remain bounded; MP4 remuxing requires usable
+H.264 random-access boundaries within a 32 MiB codec buffer.
+Playlist metadata is limited to 16 MiB and two HLS tabs may run concurrently.
+Temporary files are cleaned after completion/cancellation or at the next HLS
+download following a closed tab or crash. Automatic HLS requires its own
 additional site-rule checkbox. High-resolution automatic video requires a
 selected variant with at least 720 pixels on its shorter side.
 Live capture, encrypted HLS, DRM, separate audio/video merging, discontinuities,

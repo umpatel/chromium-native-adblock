@@ -88,11 +88,29 @@ Direct HTTP(S) media and unencrypted HLS (`.m3u8`) recordings are supported.
 For HLS, choose a detected playlist or paste its URL into the panel's HLS field.
 A dedicated tab offers advertised quality choices, progress and cancellation.
 Keep it open until the assembled file finishes saving through Chromium Downloads.
+**Save as MP4** is selected by default. H.264/AAC MPEG-TS or ADTS AAC is remuxed
+to fragmented MP4 with the bundled Apache-licensed mux.js library, without
+decoding or re-encoding. Existing fragmented MP4 is preserved. Unsupported
+codecs fail explicitly; uncheck the option to retain TS/AAC instead.
 Muxed MPEG-TS, fragmented MP4 with `EXT-X-MAP`, ADTS AAC, relative URLs and
 byte-range segments are supported. Output retains its original `.ts`, `.mp4`
-or `.aac` container; there is no transcoding. HLS jobs are limited to 256 MiB,
-2,000 segments, 32 MiB per part, 1 MiB per playlist and two open download tabs.
-Transient requests are retried up to twice, with a 30-second request timeout.
+or `.aac` container when MP4 remuxing is disabled; there is no transcoding.
+Media segments and assembled/remuxed output are streamed to temporary
+origin-private filesystem files in the browser profile, not accumulated as a
+whole-file in-memory Blob. Completed disk-backed files are copied to the
+configured download directory by Chromium's download manager.
+There is no fixed total-size, per-segment-size or segment-count cap. Available
+disk space is the practical limit; staging plus the final copy can require
+roughly twice the output size, with additional space for the current segment.
+The extension's `unlimitedStorage` permission avoids the ordinary origin quota.
+Network and codec buffers remain bounded; MP4 remuxing requires usable H.264
+random-access boundaries within a 32 MiB codec buffer. Playlist metadata is
+limited to 16 MiB and two HLS download tabs may run concurrently.
+Temporary files are removed after completion/cancellation; files left by a
+closed tab or crash are cleaned when the next HLS download starts.
+Transient requests are retried up to twice. Media requests have a 30-second
+idle timeout, reset by arriving data, rather than a total-duration deadline;
+playlist requests retain a 30-second request timeout.
 Downloads cannot resume after closing the HLS tab or restarting the browser.
 
 Automatic HLS downloads require the additional **Also allow HLS recordings**

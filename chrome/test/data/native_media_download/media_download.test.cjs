@@ -75,7 +75,9 @@ function harness(initial = {}) {
     },
     i18n: {getMessage: key => key},
   };
-  const context = vm.createContext({chrome, URL, console, crypto: require('node:crypto')});
+  const context = vm.createContext({
+    chrome, URL, console, crypto: require('node:crypto'), navigator: initial.navigator,
+  });
   vm.runInContext(fs.readFileSync(path.join(resources, 'media_utils.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(resources, 'strings.js'), 'utf8')
       .replace('export function getMessage', 'function getMessage'), context);
@@ -373,4 +375,33 @@ test('content scripts cannot start HLS jobs and private tabs remain excluded', a
   h.tab.incognito = true;
   assert.equal((await h.panelSend(message)).ok, false);
   assert.equal(h.createdTabs.length, 0);
+});
+
+test('serialized disk cleanup removes orphan jobs without deleting a concurrent download', async () => {
+  const removed = [];
+  let names;
+  const h = harness({navigator: {storage: {
+    async getDirectory() {
+      return {async getDirectoryHandle() {
+        return {
+          async *entries() {
+            for (const name of names) {
+              yield [name, {}];
+            }
+          },
+          async removeEntry(name) { removed.push(name); },
+        };
+      }};
+    },
+  }}});
+  for (let i = 0; i < 2; i++) {
+    await h.panelSend({type: 'downloadHls', url: `https://site.test/${i}.m3u8`});
+  }
+  const ids = Object.keys(h.session.hlsJobs);
+  names = [...ids, 'orphaned-previous-download'];
+  const response = await h.send({type: 'hlsJob', jobId: ids[0]},
+      {id, url: h.createdTabs[0].url});
+  assert.equal(response.ok, true);
+  assert.deepEqual(removed, ['orphaned-previous-download']);
+  assert.equal(Object.keys(h.session.hlsJobs).length, 2);
 });

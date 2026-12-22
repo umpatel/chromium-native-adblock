@@ -320,6 +320,8 @@ if (enable_extensions_core) {
         "native_media_download/hls.js",
         "native_media_download/hls.html",
         "native_media_download/hls_download.js",
+        "native_media_download/disk_storage.js",
+        "//third_party/mux_js/mux-mp4.js",
       ]
     }
     if (enable_hangout_services_extension) {
@@ -332,6 +334,9 @@ if (enable_extensions_core) {
       "//chrome/browser/resources/glic/extension:build_ts",
       "//chrome/browser/resources/glic/extension:bundle_tab_picker",
     ]
+    if (enable_native_media_download) {
+      deps += [ "//third_party/mux_js:runtime" ]
+    }
 
     if (is_chromeos) {
       inputs += [

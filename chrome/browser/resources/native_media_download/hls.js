@@ -4,11 +4,9 @@
 
 (() => {
   const utils = globalThis.NativeMediaUtils;
-  const maxBytes = 256 * 1024 * 1024;
-  const maxSegments = 2000;
-  const fail = key => {
- throw new Error(key);
-};
+  function fail(key) {
+    throw new Error(key);
+  }
 
   function attributes(text) {
     const result = {};
@@ -25,7 +23,7 @@
   }
 
   function parsePlaylist(text, base) {
-    if (text.length > 1024 * 1024 || !/^#EXTM3U(?:\r?\n|$)/.test(text)) {
+    if (text.length > 16 * 1024 * 1024 || !/^#EXTM3U(?:\r?\n|$)/.test(text)) {
       fail('hlsInvalid');
     }
     const lines = text.split(/\r?\n/).map(line => line.trim());
@@ -52,7 +50,7 @@
           last?.url === url && last.range ? last.range.end + 1 : NaN;
       const end = start + length - 1;
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
-          start < 0 || length <= 0 || length > maxBytes) {
+          start < 0 || length <= 0) {
         fail('hlsInvalid');
       }
       return {start, end};
@@ -115,7 +113,7 @@
           });
           variant = undefined;
         } else {
-          if (duration === undefined || ended || segments.length >= maxSegments) {
+          if (duration === undefined || ended) {
             fail('hlsInvalid');
           }
           previous = {url, range: range(rangeText, url, previous)};
@@ -200,7 +198,7 @@
     if (!utils.mediaUrl(url)) {
       fail('hlsInvalid');
     }
-    const result = await fetchBytes({url}, signal, 1024 * 1024);
+    const result = await fetchBytes({url}, signal, 16 * 1024 * 1024);
     return parsePlaylist(new TextDecoder().decode(result.bytes), result.url);
   }
 
@@ -225,37 +223,225 @@
     fail('hlsInvalid');
   }
 
-  async function assemble(playlist, signal, progress) {
+  async function downloadPart(part, signal, handle) {
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      const writer = await handle.createWritable();
+      let reader;
+      const request = new AbortController();
+      let timer;
+      const resetTimeout = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => request.abort(), 30000);
+      };
+      try {
+        resetTimeout();
+        const response = await fetch(part.url, {
+          credentials: 'include',
+          signal: AbortSignal.any([signal, request.signal]),
+          headers: part.range ?
+              {Range: `bytes=${part.range.start}-${part.range.end}`} : {},
+        });
+        if (!response.ok || !response.body || !utils.mediaUrl(response.url) ||
+            (part.url.startsWith('https:') && !response.url.startsWith('https:'))) {
+          fail('hlsNetwork');
+        }
+        if (part.range && (response.status !== 206 ||
+            !response.headers.get('Content-Range')?.startsWith(
+                `bytes ${part.range.start}-${part.range.end}/`))) {
+          fail('hlsRange');
+        }
+        reader = response.body.getReader();
+        let bytes = 0;
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) {
+            break;
+          }
+          resetTimeout();
+          signal.throwIfAborted();
+          await writer.write(value);
+          bytes += value.byteLength;
+        }
+        if (!bytes || (part.range && bytes !== part.range.end - part.range.start + 1)) {
+          fail('hlsNetwork');
+        }
+        await writer.close();
+        return handle.getFile();
+      } catch (error) {
+        await writer.abort().catch(() => {});
+        signal.throwIfAborted();
+        if (attempt >= 2 || error.message === 'hlsRange' ||
+            ['QuotaExceededError', 'NotAllowedError'].includes(error.name)) {
+          throw error;
+        }
+      } finally {
+        clearTimeout(timer);
+        await reader?.cancel().catch(() => {});
+      }
+    }
+  }
+
+  async function assemble(playlist, signal, progress, output, convertToMp4 = false) {
+    if (!output) {
+      fail('hlsDisk');
+    }
     const parts = [...(playlist.init ? [playlist.init] : []), ...playlist.segments];
-    const chunks = [];
     let bytes = 0;
     let extension;
+    let transmuxer;
+    let initialized = false;
+    let produced = false;
+    let pending = [];
+    let buffered = 0;
+    let carry = new Uint8Array();
+    const flush = async () => {
+      transmuxer.flush();
+      const chunks = pending;
+      pending = [];
+      for (const chunk of chunks) {
+        signal.throwIfAborted();
+        await output.write(chunk);
+      }
+      buffered = 0;
+    };
+    const push = async value => {
+      if (extension === 'aac') {
+        transmuxer.push(value);
+        buffered += value.length;
+        if (buffered >= 1024 * 1024) {
+          await flush();
+        }
+        return;
+      }
+      const data = new Uint8Array(carry.length + value.length);
+      data.set(carry);
+      data.set(value, carry.length);
+      const end = data.length - data.length % 188;
+      let start = 0;
+      for (let offset = 0; offset < end; offset += 188) {
+        if (data[offset] !== 0x47) {
+          fail('hlsRemux');
+        }
+        const control = (data[offset + 3] >> 4) & 3;
+        const payload = offset + 4 + (control === 3 ? data[offset + 4] + 1 : 0);
+        if (data[offset + 3] & 0xc0) {
+          fail('hlsEncrypted');
+        }
+        if ((control === 1 || control === 3) && (data[offset + 1] & 0x40) &&
+            payload < offset + 188) {
+          const table = payload + 1 + data[payload];
+          if (table + 12 < offset + 188 && data[table] === 2) {
+            const tableEnd = table + 3 + ((data[table + 1] & 15) << 8) +
+                data[table + 2] - 4;
+            let entry = table + 12 + ((data[table + 10] & 15) << 8) + data[table + 11];
+            if (tableEnd > offset + 188) {
+              fail('hlsRemux');
+            }
+            while (entry + 5 <= tableEnd) {
+              if (![0x1b, 0x0f, 0x15].includes(data[entry])) {
+                fail('hlsRemux');
+              }
+              entry += 5 + ((data[entry + 3] & 15) << 8) + data[entry + 4];
+            }
+          }
+        }
+        let key = false;
+        if ((control === 1 || control === 3) && (data[offset + 1] & 0x40) &&
+            payload + 9 < offset + 188 && data[payload] === 0 &&
+            data[payload + 1] === 0 && data[payload + 2] === 1 &&
+            (data[payload + 3] & 0xf0) === 0xe0) {
+          key = control === 3 && data[offset + 4] > 0 &&
+              Boolean(data[offset + 5] & 0x40);
+          for (let n = payload + 9 + data[payload + 8]; n + 3 < offset + 188; n++) {
+            if (data[n] === 0 && data[n + 1] === 0 &&
+                ((data[n + 2] === 1 && (data[n + 3] & 31) === 5) ||
+                 (data[n + 2] === 0 && data[n + 3] === 1 &&
+                  n + 4 < offset + 188 && (data[n + 4] & 31) === 5))) {
+              key = true;
+              break;
+            }
+          }
+        }
+        if (key && buffered + offset - start >= 4 * 1024 * 1024) {
+          transmuxer.push(data.subarray(start, offset));
+          await flush();
+          start = offset;
+        }
+      }
+      transmuxer.push(data.subarray(start, end));
+      buffered += end - start;
+      carry = data.slice(end);
+      if (buffered > 32 * 1024 * 1024) {
+        fail('hlsRemux');
+      }
+    };
     for (let i = 0; i < parts.length; i++) {
-      const result = await fetchBytes(parts[i], signal, Math.min(32 * 1024 * 1024, maxBytes - bytes));
-      const data = result.bytes;
+      const file = await downloadPart(parts[i], signal, await output.createPart());
+      const data = new Uint8Array(await file.slice(0, 188).arrayBuffer());
       const box = String.fromCharCode(...data.slice(4, 8));
       if (i === 0) {
         extension = playlist.init && box === 'ftyp' ? 'mp4' :
-            !playlist.init && data.length >= 188 && data.length % 188 === 0 &&
+            !playlist.init && file.size >= 188 && file.size % 188 === 0 &&
                 data[0] === 0x47 ? 'ts' :
             !playlist.init && data[0] === 0xff && (data[1] & 0xf6) === 0xf0 ? 'aac' : null;
         if (!extension) {
           fail('hlsUnsupported');
         }
+        if (convertToMp4 && extension !== 'mp4') {
+          if (!globalThis.muxjs?.Transmuxer) {
+            fail('hlsRemux');
+          }
+          transmuxer = new globalThis.muxjs.Transmuxer();
+          transmuxer.on('data', segment => {
+            if (!initialized) {
+              pending.push(segment.initSegment);
+              initialized = true;
+            }
+            pending.push(segment.data);
+            produced = true;
+          });
+        }
       } else if ((extension === 'mp4' && !['styp', 'moof', 'sidx', 'emsg'].includes(box)) ||
-          (extension === 'ts' && (data[0] !== 0x47 || data.length % 188 !== 0)) ||
+          (extension === 'ts' && (data[0] !== 0x47 || file.size % 188 !== 0)) ||
           (extension === 'aac' && !(data[0] === 0xff && (data[1] & 0xf6) === 0xf0))) {
         fail('hlsUnsupported');
       }
-      bytes += data.byteLength;
-      chunks.push(data);
+      const reader = file.stream().getReader();
+      try {
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) {
+            break;
+          }
+          signal.throwIfAborted();
+          if (transmuxer) {
+            await push(value);
+          } else {
+            await output.write(value);
+          }
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+      bytes += file.size;
+      await output.removePart();
       progress({completed: i + 1, total: parts.length, bytes});
     }
     signal.throwIfAborted();
-    return {
-      blob: new Blob(chunks, {type: {mp4: 'video/mp4', ts: 'video/mp2t', aac: 'audio/aac'}[extension]}),
-      extension,
-    };
+    if (transmuxer) {
+      if (carry.length) {
+        fail('hlsRemux');
+      }
+      await flush();
+    }
+    if (transmuxer && !produced) {
+      fail('hlsRemux');
+    }
+    extension = transmuxer ? 'mp4' : extension;
+    const type = extension === 'mp4' ? 'video/mp4' :
+        extension === 'ts' ? 'video/mp2t' : 'audio/aac';
+    return {blob: await output.complete(type), extension};
   }
 
   globalThis.NativeHls = Object.freeze({

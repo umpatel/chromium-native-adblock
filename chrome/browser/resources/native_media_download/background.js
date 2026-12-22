@@ -162,6 +162,15 @@ async function handle(message, sender) {
       throw errorFor('hlsExpired');
     }
     if (message.type === 'hlsJob') {
+      if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+        const root = await navigator.storage.getDirectory();
+        const downloads = await root.getDirectoryHandle('hls-downloads', {create: true});
+        for await (const [name] of downloads.entries()) {
+          if (!Object.hasOwn(jobs, name)) {
+            await downloads.removeEntry(name, {recursive: true}).catch(() => {});
+          }
+        }
+      }
       return {job};
     }
     delete jobs[message.jobId];
